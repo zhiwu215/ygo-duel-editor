@@ -10,6 +10,7 @@ import { registerUpdateIpc } from './ipc/updateIpc'
 import { configService } from './services/configService'
 import { dataDirService } from './services/dataDirService'
 import { cdbService } from './db/cdbService'
+import { watchGameResources } from './services/gameResourceRefresh'
 import { currentBundledCdbPaths, discoverGameLanguagePacks } from './services/gameContent'
 import { currentLanguagePacks } from './services/extraCdbLanguage'
 import { imageService } from './services/imageService'
@@ -175,6 +176,8 @@ app.whenReady().then(() => {
     }
   }
 
+  watchGameResources(configService.get().gameDirectory)
+  app.once('before-quit', () => watchGameResources(undefined))
   libraryService.reloadDataDirectory()
   textLibraryService.reloadDataDirectory()
 

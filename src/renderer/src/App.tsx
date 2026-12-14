@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { GameResourceNotice } from './components/GameResourceNotice'
 import { Header } from './components/Header/Header'
 import { RightSidebar } from './components/RightSidebar/RightSidebar'
 import { DuelBoard } from './components/Board/DuelBoard'
@@ -29,9 +30,24 @@ function AppModals(): React.JSX.Element {
 
 function DuelWorkspace(): React.JSX.Element {
   useDuelDocumentAutosave()
+  useEffect(() => {
+    const busy = (): boolean => {
+      const { loading, isInitialized } = useDuelEngineStore.getState()
+      return loading || isInitialized
+    }
+    let active = busy()
+    window.api.setGameResourcesBusy(active)
+    return useDuelEngineStore.subscribe(() => {
+      const next = busy()
+      if (active === next) return
+      active = next
+      window.api.setGameResourcesBusy(active)
+    })
+  }, [])
   return (
     <div className="flex flex-col h-screen w-screen bg-background text-foreground overflow-hidden">
       <Header />
+      <GameResourceNotice />
 
       <div className="flex-1 flex overflow-hidden">
         <LeftSidebar />
@@ -75,7 +91,12 @@ export function App(): React.JSX.Element {
   }, [])
 
   if (isSettingsWindow) {
-    return <SettingsApp />
+    return (
+      <>
+        <SettingsApp />
+        <GameResourceNotice />
+      </>
+    )
   }
 
   if (isTextLibrary) {

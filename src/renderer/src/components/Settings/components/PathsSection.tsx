@@ -1,5 +1,5 @@
 import { useState, type JSX } from 'react'
-import { Folder, Images, Languages, RotateCcw } from 'lucide-react'
+import { RefreshCw, Folder, Images, Languages, RotateCcw } from 'lucide-react'
 import { useConfigStore } from '../../../stores/useConfigStore'
 import { useYgoDirSelect } from '../../../hooks/useYgoDirSelect'
 import { openGameLanguageDialog } from '../../../stores/useGameLanguageStore'
@@ -9,6 +9,7 @@ import { SettingsRow } from './SettingsRow'
 import { ReplayCleanupDialog } from './ReplayCleanupDialog'
 
 export function PathsSection(): JSX.Element {
+  const [reloading, setReloading] = useState(false)
   const [replayDialogOpen, setReplayDialogOpen] = useState(false)
   const { config, gamePathStatus, languageOptions } = useConfigStore()
   const selectYgoDir = useYgoDirSelect()
@@ -68,6 +69,25 @@ export function PathsSection(): JSX.Element {
       <section className="rounded-xl border border-border bg-card/60">
         <SettingsRow title="YGO 主程序目录" description={pathDescription()}>
           <div className="flex shrink-0 items-center gap-1">
+            {config.gameDirectory && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={reloading}
+                onClick={async () => {
+                  setReloading(true)
+                  try {
+                    await window.api.reloadGameResources()
+                  } finally {
+                    setReloading(false)
+                  }
+                }}
+                className="gap-1"
+              >
+                <RefreshCw className={reloading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+                <span>{reloading ? '加载中' : '重新加载'}</span>
+              </Button>
+            )}
             {(config.gameType === 'mdpro3' || followsGameLanguage) && (
               <Button
                 size="xs"

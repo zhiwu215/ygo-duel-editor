@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { existsSync, readdirSync, rmSync } from 'fs'
+import { readFileSync, existsSync, readdirSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
 import { CdbLibraryRole, CdbLibrarySource } from '@shared/index'
@@ -37,13 +37,17 @@ const OVERLAY_UPSERT_SQL = `
 `
 
 function openConnection(cdbPath: string, source: CdbLibrarySource): CdbConnection | null {
+  let db: Database.Database | undefined
   try {
     if (!existsSync(cdbPath)) {
       console.error(`[CdbService] File not found: ${cdbPath}`)
       return null
     }
 
-    const db = new Database(cdbPath, { readonly: true, fileMustExist: true })
+    db =
+      source === 'extra'
+        ? new Database(cdbPath, { readonly: true, fileMustExist: true })
+        : new Database(readFileSync(cdbPath), { readonly: true })
 
     const probe = db
       .prepare(
@@ -68,6 +72,7 @@ function openConnection(cdbPath: string, source: CdbLibrarySource): CdbConnectio
       searchable: true
     }
   } catch (err) {
+    db?.close()
     console.error('[CdbService] Failed to open cdb:', err)
     return null
   }

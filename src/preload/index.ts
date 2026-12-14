@@ -29,6 +29,13 @@ import {
 const api: IpcApi = {
   getAppVersion: () => ipcRenderer.invoke('app:get-version'),
 
+  reloadGameResources: () => ipcRenderer.invoke('config:reload-game'),
+  setGameResourcesBusy: (busy) => ipcRenderer.send('config:game-busy', busy),
+  onGameResourceStatus: (callback) => {
+    const handler = (_: unknown, message: string): void => callback(message)
+    ipcRenderer.on('game:resource-status', handler)
+    return () => ipcRenderer.removeListener('game:resource-status', handler)
+  },
   selectYgoDirectory: () => ipcRenderer.invoke('config:select-ygo-dir'),
   selectCardImageDirectory: () => ipcRenderer.invoke('config:select-card-image-dir'),
   selectMdpro3Directory: () => ipcRenderer.invoke('config:select-mdpro3-dir'),

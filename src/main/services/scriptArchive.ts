@@ -11,6 +11,10 @@ interface ScriptArchive {
 
 let cachedArchive: ScriptArchive | null = null
 
+export function invalidateScriptArchive(): void {
+  cachedArchive = null
+}
+
 function archiveCandidates(): string[] {
   const cfg = configService.get()
   const paths: string[] = []

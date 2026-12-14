@@ -1,3 +1,8 @@
+import {
+  watchGameResources,
+  requestGameReload,
+  setGameResourcesBusy
+} from '../services/gameResourceRefresh'
 import { ipcMain } from 'electron'
 import { existsSync } from 'fs'
 import { dirname, join } from 'path'
@@ -6,6 +11,7 @@ import { cdbService } from '../db/cdbService'
 import { configService } from '../services/configService'
 import { checkGamePathStatus } from '../services/gamePathStatus'
 import {
+  invalidateGameContentScan,
   currentBundledCdbPaths,
   discoverGameCdbPaths,
   discoverGameLanguagePacks,
@@ -78,6 +84,9 @@ export function registerConfigIpc(): void {
     return { success: true, directory: dir }
   })
 
+  ipcMain.handle('config:reload-game', (event) => requestGameReload(event.sender))
+  ipcMain.on('config:game-busy', (_, busy: boolean) => setGameResourcesBusy(busy))
+
   ipcMain.handle('config:select-ygo-dir', async () => {
     const dir = await ygoproLauncher.selectGameDirectory()
     if (!dir) {
@@ -91,6 +100,7 @@ export function registerConfigIpc(): void {
           '未在该目录下找到游戏主程序 (如 ygopro.exe、EDOPro.exe、MDPro3.exe)，请确认选择的是游戏主目录'
       }
     }
+    invalidateGameContentScan(dir)
     const { primary: discoveredPrimary, additional } = discoverGameCdbPaths(dir, gameType)
     if (!discoveredPrimary) {
       return {
@@ -146,6 +156,8 @@ export function registerConfigIpc(): void {
       gameLanguage: gameType === 'ygopro' ? language : undefined
     })
     if (gameType === 'mdpro3' && language) rememberGameLanguage(dir, language)
+    watchGameResources(dir)
+    imageService.invalidateCardImageCache()
     invalidateScriptReaders()
     broadcastToWindows('cdb:updated')
     return {
@@ -209,7 +221,12 @@ export function registerConfigIpc(): void {
         return { success: false, error: '该语言卡库不存在，可能已被删除' }
       }
       cdbService.setGameDirectory(cfg.gameDirectory, cfg.gameType)
-      const ok = cdbService.open(cdbPath, [], enabledExtraCdbPaths(), extraLanguagePacks())
+      const ok = cdbService.open(
+        cdbPath,
+        currentBundledCdbPaths(),
+        enabledExtraCdbPaths(),
+        extraLanguagePacks()
+      )
       if (!ok) {
         return { success: false, error: '该语言卡库加载失败，文件可能已损坏' }
       }

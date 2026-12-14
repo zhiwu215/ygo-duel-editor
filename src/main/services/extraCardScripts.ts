@@ -20,6 +20,11 @@ interface ZipScriptArchive {
 const zipCache = new Map<string, ZipScriptArchive>()
 let cachedSources: ExtraScriptSources | null = null
 
+export function invalidateExtraScriptSources(): void {
+  cachedSources = null
+  zipCache.clear()
+}
+
 function listDirectories(dir: string): string[] {
   try {
     return readdirSync(dir, { withFileTypes: true })

@@ -100,13 +100,11 @@ export class DuelSession {
   }
 
   async init(): Promise<void> {
-    if (!this.state.ocgcore) {
-      this.state.ocgcore = await getOcgcoreEngine()
-      setScriptErrorListener((message) => {
-        if (!this.state.lastScriptError) this.state.lastScriptError = message
-        this.state.accumulatedLogs.push(`脚本执行失败：${message.slice(0, 240)}`)
-      })
-    }
+    this.state.ocgcore = await getOcgcoreEngine()
+    setScriptErrorListener((message) => {
+      if (!this.state.lastScriptError) this.state.lastScriptError = message
+      this.state.accumulatedLogs.push(`脚本执行失败：${message.slice(0, 240)}`)
+    })
   }
 
   private disposeDuel(): void {

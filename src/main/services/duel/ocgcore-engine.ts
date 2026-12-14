@@ -11,17 +11,23 @@ import {
   ScriptReader
 } from 'koishipro-core.js'
 import { configService } from '../configService'
+import { invalidateScriptArchive } from '../scriptArchive'
 import { getGameScriptDirectories } from '../gameScriptPaths'
 import { readEngineCardData } from './card-reader'
 import { readRandomControlScript } from './random-control'
 import { readInitialFieldScript } from './initial-field-scripts'
 import { readCustomScript } from '../customCardScript'
-import { extraScriptSources, readExtraCardScript } from '../extraCardScripts'
+import {
+  invalidateExtraScriptSources,
+  extraScriptSources,
+  readExtraCardScript
+} from '../extraCardScripts'
 import { placeholderScriptForPath } from '../placeholderGameCards'
 import { getDuelEngineSupport } from './engineSupport'
 
 let ocgcoreInstance: OcgcoreWrapper | null = null
-let cachedScriptReaders: ScriptReader[] | null = null
+let cachedScriptReaders: Promise<ScriptReader[]> | null = null
+let boundReaders: ScriptReader[] | null = null
 let scriptErrorListener: ((message: string) => void) | null = null
 
 export function setScriptErrorListener(listener: ((message: string) => void) | null): void {
@@ -30,6 +36,8 @@ export function setScriptErrorListener(listener: ((message: string) => void) | n
 
 export function invalidateScriptReaders(): void {
   cachedScriptReaders = null
+  invalidateExtraScriptSources()
+  invalidateScriptArchive()
 }
 
 function getAvailableScriptSources(): { zips: string[]; dirs: string[] } {
@@ -66,8 +74,6 @@ function getAvailableScriptSources(): { zips: string[]; dirs: string[] } {
 }
 
 async function loadScriptReaders(): Promise<ScriptReader[]> {
-  if (cachedScriptReaders) return cachedScriptReaders
-
   const readers: ScriptReader[] = []
   const sources = getAvailableScriptSources()
 
@@ -87,7 +93,6 @@ async function loadScriptReaders(): Promise<ScriptReader[]> {
     console.log(`[ocgcore-engine] loaded script dirs: ${sources.dirs.join(', ')}`)
   }
 
-  cachedScriptReaders = readers
   return readers
 }
 
@@ -116,12 +121,17 @@ export async function bindEngineCapabilities(wrapper: OcgcoreWrapper): Promise<v
 
   wrapper.setCardReader(readEngineCardData)
 
-  wrapper.setScriptReader(readRandomControlScript)
+  await bindScriptReaders(wrapper)
+}
+
+async function bindScriptReaders(wrapper: OcgcoreWrapper): Promise<void> {
+  const readers = await (cachedScriptReaders ??= loadScriptReaders())
+  if (wrapper === ocgcoreInstance && readers === boundReaders) return
+  wrapper.setScriptReader(readRandomControlScript, true)
   wrapper.setScriptReader(readInitialFieldScript)
 
   wrapper.setScriptReader(readCustomScript)
 
-  const readers = await loadScriptReaders()
   for (const reader of readers) {
     wrapper.setScriptReader(reader)
   }
@@ -129,16 +139,19 @@ export async function bindEngineCapabilities(wrapper: OcgcoreWrapper): Promise<v
   wrapper.setScriptReader(readExtraCardScript)
   wrapper.setScriptReader(placeholderScriptForPath)
   wrapper.setScriptReader(createPreloadStubReader())
+  if (wrapper === ocgcoreInstance) boundReaders = readers
 }
 
 export async function getOcgcoreEngine(): Promise<OcgcoreWrapper> {
-  if (ocgcoreInstance) return ocgcoreInstance
-
   const support = getDuelEngineSupport()
   if (!support.supported) {
     throw new Error(support.reason)
   }
 
+  if (ocgcoreInstance) {
+    await bindScriptReaders(ocgcoreInstance)
+    return ocgcoreInstance
+  }
   ocgcoreInstance = await createOcgcoreWrapper()
   await bindEngineCapabilities(ocgcoreInstance)
 

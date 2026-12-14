@@ -23,7 +23,7 @@ interface GameContentScan {
   cdbPaths: string[]
   zipPaths: string[]
   fileScriptIds: Set<number>
-  rootScriptIds: Set<number>
+  mdpro3ScriptIds: Set<number>
 }
 
 const SCRIPT_NAME_PATTERN = /(?:^|\/)c(\d+)\.lua$/i
@@ -77,7 +77,12 @@ export function isKcgGameDirectory(gameDir: string | undefined): boolean {
 export function discoverGameCdbPaths(gameDir: string, gameType: GameType): GameCdbDiscovery {
   const scan = getGameContentScan(gameDir)
   if (gameType === 'mdpro3') {
-    return { primary: locateMdpro3Cdb(gameDir, scan), additional: [] }
+    const primary = locateMdpro3Cdb(gameDir, scan)
+    const expansions = pathKey(join(gameDir, 'expansions'))
+    const additional = scan.cdbPaths.filter(
+      (p) => p !== primary && pathKey(dirname(p)) === expansions && !isCustomSyncCdbPath(p)
+    )
+    return { primary, additional }
   }
 
   const languageKeys = new Set(gameLanguageCdbPaths(gameDir).map(pathKey))
@@ -312,6 +317,7 @@ const scanCache = new Map<string, GameContentScan>()
 export function invalidateGameContentScan(gameDir?: string): void {
   if (gameDir) scanCache.delete(gameDir)
   else scanCache.clear()
+  zipScriptIdCache.clear()
 }
 
 function getGameContentScan(gameDir: string): GameContentScan {
@@ -322,7 +328,7 @@ function getGameContentScan(gameDir: string): GameContentScan {
     cdbPaths: [],
     zipPaths: [],
     fileScriptIds: new Set(),
-    rootScriptIds: new Set()
+    mdpro3ScriptIds: new Set()
   }
   walkGameDir(gameDir, 1, scan, false)
   scan.cdbPaths.sort()
@@ -330,7 +336,12 @@ function getGameContentScan(gameDir: string): GameContentScan {
   return scan
 }
 
-function walkGameDir(dir: string, depth: number, scan: GameContentScan, rootScript: boolean): void {
+function walkGameDir(
+  dir: string,
+  depth: number,
+  scan: GameContentScan,
+  mdpro3Script: boolean
+): void {
   let entries: Array<{ name: string; isDirectory: boolean }>
   try {
     entries = readdirSync(dir, { withFileTypes: true }).map((e) => ({
@@ -348,7 +359,9 @@ function walkGameDir(dir: string, depth: number, scan: GameContentScan, rootScri
           full,
           depth + 1,
           scan,
-          rootScript || (depth === 1 && entry.name.toLowerCase() === 'script')
+          mdpro3Script ||
+            (entry.name.toLowerCase() === 'script' &&
+              (depth === 1 || (depth === 2 && basename(dir).toLowerCase() === 'expansions')))
         )
       }
       continue
@@ -362,7 +375,7 @@ function walkGameDir(dir: string, depth: number, scan: GameContentScan, rootScri
       const id = parseScriptId(entry.name)
       if (id !== null) {
         scan.fileScriptIds.add(id)
-        if (rootScript) scan.rootScriptIds.add(id)
+        if (mdpro3Script) scan.mdpro3ScriptIds.add(id)
       }
     }
   }
@@ -380,7 +393,7 @@ async function collectMdpro3ScriptIds(
   scan: GameContentScan,
   gameDir: string
 ): Promise<Set<number>> {
-  const ids = new Set<number>(scan.rootScriptIds)
+  const ids = new Set<number>(scan.mdpro3ScriptIds)
   const scriptZip = join(gameDir, 'Data', 'script.zip')
   if (existsSync(scriptZip)) {
     for (const id of await collectZipScriptIds(scriptZip)) ids.add(id)

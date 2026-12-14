@@ -94,6 +94,9 @@ import {
 export interface IpcApi {
   getAppVersion: () => Promise<string>
 
+  reloadGameResources: () => Promise<void>
+  setGameResourcesBusy: (busy: boolean) => void
+  onGameResourceStatus: (callback: (message: string) => void) => () => void
   selectYgoDirectory: () => Promise<CdbSelectResult>
   selectCardImageDirectory: () => Promise<CardImageDirResult>
   selectMdpro3Directory: () => Promise<Mdpro3DirectoryResult>

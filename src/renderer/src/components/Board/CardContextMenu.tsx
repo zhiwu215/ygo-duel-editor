@@ -26,6 +26,7 @@ import { ArrowLeftRight, ListOrdered, Trash2, SquarePen } from 'lucide-react'
 import { Button } from '../ui/button'
 import { Separator } from '../ui/separator'
 import { resolveDuelistDeck } from '../../utils/duelistNames'
+import { oppositeExtraMonsterPlace } from '../../utils/oppositeExtraMonsterPlace'
 import { resolveCardName } from '../../utils/cardNames'
 import { PLACEHOLDER_CDB_CARD } from '../../utils/placeholderCard'
 
@@ -35,7 +36,8 @@ export const CardContextMenu: React.FC = () => {
   const isReplay = useDuelEngineStore((s) => s.replayInfo !== null)
   const engineLoading = useDuelEngineStore((s) => s.loading)
   const timeline = useDuelEngineStore((s) => s.timeline)
-  const { removeCard, clearPile, state, activeDuelistIds, addCardToZone } = useDuelStore()
+  const duel = useDuelStore()
+  const { removeCard, clearPile, state, activeDuelistIds, addCardToZone } = duel
   const matchConfig = useDuelStore((s) => s.state.matchConfig)
   const openPile = usePileListStore((s) => s.openPile)
   const currentPileTarget = usePileListStore((s) => s.target)
@@ -254,6 +256,8 @@ export const CardContextMenu: React.FC = () => {
   const showPileBranch = isPileZone && !isModalOpenForThisZone
   const showOverlayBranch =
     isMonsterZone && !isEngine && !!(card.overlayMaterials && card.overlayMaterials.length > 0)
+  const controlTarget =
+    isEngine || isReplay || engineLoading ? null : oppositeExtraMonsterPlace(card, duel)
   const showStatBranch = !isEngine && (isMonsterZone || isSpellTrapZone)
   const showRemoveBranch = !isEngine && !isModalOpenForThisZone
   const showDeckPlaceholder =
@@ -423,6 +427,17 @@ export const CardContextMenu: React.FC = () => {
             <Separator className="my-1" />
           </>
         )}
+
+      {controlTarget && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={act(() => duel.switchExtraMonsterController(card.instanceId))}
+          className="w-full justify-start gap-2 h-7 px-2 text-xs font-normal hover:bg-accent cursor-pointer"
+        >
+          <span>{controlTarget.controller === 0 ? '切换为我方控制' : '切换为对方控制'}</span>
+        </Button>
+      )}
 
       {showStatBranch && (
         <>

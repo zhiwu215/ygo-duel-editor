@@ -10,6 +10,7 @@ import {
   resolveCardPlacement,
   resolveTargetPosition
 } from '@shared/index'
+import { oppositeExtraMonsterPlace } from '../../utils/oppositeExtraMonsterPlace'
 import { FIELD_ZONE_SEQ } from './setupSlice'
 import { useDuelEngineStore } from '../useDuelEngineStore'
 import {
@@ -174,6 +175,7 @@ export interface PlacementSlice {
   moveCards: (moves: MoveCardParams[]) => void
   removeCard: (instanceId: string) => void
   clearPile: (controller: 0 | 1, location: number) => void
+  switchExtraMonsterController: (instanceId: string) => void
   updateCardPosition: (instanceId: string, position: number) => void
   setPlacedCardPosition: (instanceId: string, position: number) => void
 
@@ -571,6 +573,60 @@ export const createPlacementSlice: StateCreator<DuelStore, [], [], PlacementSlic
             ? null
             : prev.hoveredInstanceId
       }
+    })
+  },
+
+  switchExtraMonsterController: (instanceId) => {
+    const engine = useDuelEngineStore.getState()
+    if (engine.isInitialized || engine.loading || engine.replayInfo) return
+    const prev = get()
+    const card = prev.state.cards.find((item) => item.instanceId === instanceId)
+    if (!card) return
+    const target = oppositeExtraMonsterPlace(card, prev)
+    if (!target) return
+    const duelistId = card.duelistId
+      ? (prev.activeDuelistIds[target.controller] ??
+        prev.state.duelists?.find((d) => d.team === target.controller)?.id)
+      : undefined
+    const patch = { ...target, owner: target.controller, duelistId }
+    const state = {
+      ...prev.state,
+      cards: prev.state.cards.map((item) => (item === card ? { ...item, ...patch } : item))
+    }
+    if (prev.sceneEditing || !state.steps?.length) {
+      if (!prev.sceneEditing && state.initialBoardSnapshot) {
+        state.initialBoardSnapshot = state.initialBoardSnapshot.map((item) =>
+          item.instanceId === instanceId ? { ...item, ...patch } : item
+        )
+      }
+      set({ state })
+      return
+    }
+
+    const move = {
+      instanceId,
+      toLocation: target.location,
+      toSequence: target.sequence,
+      toController: target.controller,
+      duelistId
+    }
+    prev.withSingleUndoStep(() => {
+      set({ state })
+      recordEditorStep({
+        ...move,
+        actionType: 'PLACE',
+        controller: target.controller,
+        cardCode: card.code,
+        cardName: card.card?.name,
+        fromController: card.controller,
+        fromLocation: card.location,
+        fromSequence: card.sequence,
+        fromPosition: card.position,
+        toPosition: card.position,
+        boardBefore: createLightweightSnapshot(prev.state.cards),
+        description: `将【${card.card?.name ?? card.code}】切换为${target.controller === 0 ? '我方' : '对方'}控制`,
+        op: { type: 'move', ...move, customPos: card.position }
+      })
     })
   },
 

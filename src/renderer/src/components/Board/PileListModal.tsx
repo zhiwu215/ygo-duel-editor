@@ -385,10 +385,13 @@ const PileListContent: React.FC = () => {
               onHold={handleHold}
               onRemove={handleRemoveCard}
               onContextMenu={(event, card) => {
-                if (!isEngineActive) return
+                if (!isEngineActive && !state.steps?.length) return
                 event.preventDefault()
                 event.stopPropagation()
-                if (hasCardEngineActions(pendingRequest, card, state.masterRule)) {
+                if (
+                  isEngineActive &&
+                  hasCardEngineActions(pendingRequest, card, state.masterRule)
+                ) {
                   openCardMenu(card, event.currentTarget.getBoundingClientRect())
                   return
                 }

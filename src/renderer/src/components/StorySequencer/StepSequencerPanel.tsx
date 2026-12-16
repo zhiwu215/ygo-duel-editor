@@ -11,6 +11,7 @@ import { useEngineHistoryTargets } from '../../hooks/useEngineHistoryTargets'
 import { phaseJumpCommand, phaseAdvanceCommand, turnEndCommand } from '../../utils/phaseFlow'
 import { Button } from '../ui/button'
 import { StepList } from './StepList'
+import { StepBookmarkList } from './StepBookmarkList'
 import { SCENE_STEP_INDEX } from '../../utils/openingScene'
 import { formatReplayVersus } from '../../utils/replayMatch'
 import { cn } from '../../lib/utils'
@@ -130,6 +131,7 @@ export const StepSequencerPanel: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1">
+          {!isReplay && !sceneEditing && <StepBookmarkList steps={steps} />}
           {!isReplay && currentChain > 0 && (
             <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-teal-500/20 border border-teal-500/40 text-[10px] font-bold text-teal-600 dark:text-teal-300">
               <span className="animate-pulse">⛓ Chain {currentChain}</span>

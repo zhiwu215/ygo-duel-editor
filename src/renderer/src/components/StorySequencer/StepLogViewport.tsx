@@ -1,15 +1,18 @@
-import { useCallback, useRef, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useDuelStore } from '../../stores/useDuelStore'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { StepLogItem } from './stepLogItems'
 
 interface StepLogViewportProps {
   items: StepLogItem[]
+  anchors: Map<string, number>
   children: (item: StepLogItem) => ReactNode
 }
 
-export function StepLogViewport({ items, children }: StepLogViewportProps): ReactNode {
+export function StepLogViewport({ items, anchors, children }: StepLogViewportProps): ReactNode {
   const viewport = useRef<HTMLDivElement>(null)
   const virtual = items.length > 100
+  const stepToReveal = useDuelStore((s) => s.stepToReveal)
   const getItemKey = useCallback((index: number) => items[index].key, [items])
   const rows = useVirtualizer({
     enabled: virtual,
@@ -19,6 +22,18 @@ export function StepLogViewport({ items, children }: StepLogViewportProps): Reac
     estimateSize: (index) => (items[index].kind === 'step' ? 48 : 30),
     overscan: 8
   })
+  useLayoutEffect(() => {
+    if (!stepToReveal) return
+    const frame = requestAnimationFrame(() => {
+      const target = anchors.get(stepToReveal)
+      if (target !== undefined) {
+        if (virtual) rows.scrollToIndex(target, { align: 'center' })
+        else viewport.current?.children[target]?.scrollIntoView({ block: 'center' })
+      }
+      useDuelStore.getState().revealStep(null)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [anchors, rows, stepToReveal, virtual])
   return (
     <div ref={viewport} className="min-h-0 overflow-y-auto">
       {virtual ? (

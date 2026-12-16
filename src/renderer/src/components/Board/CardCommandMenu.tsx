@@ -3,11 +3,13 @@ import {
   Answer,
   CardLocation,
   CardPosition,
+  isPileLocation,
   PLACEHOLDER_MONSTER_CARD_CODE,
   PLACEHOLDER_SPELL_TRAP_CARD_CODE,
   placeholderKindOf
 } from '@shared/index'
 import { useCardCommandMenuStore } from '../../stores/useCardCommandMenuStore'
+import { useContextMenuStore } from '../../stores/useContextMenuStore'
 import { useDuelEngineStore } from '../../stores/useDuelEngineStore'
 import { useDuelStore } from '../../stores/useDuelStore'
 import { useAttackTargetingStore } from '../../stores/useAttackTargetingStore'
@@ -56,6 +58,7 @@ export const CardCommandMenu: React.FC = () => {
   const cards = useDuelStore((s) => s.state.cards)
   const currentPhase = useDuelStore((s) => s.currentPhase)
   const masterRule = useDuelStore((s) => s.state.masterRule)
+  const hasSteps = useDuelStore((s) => !!s.state.steps?.length)
 
   const requestActions = React.useMemo(
     () => deriveCardEngineActions(pendingRequest, card, masterRule),
@@ -227,9 +230,10 @@ export const CardCommandMenu: React.FC = () => {
       ? 1
       : 0
   const placeholderButtonCount = canSwitchPlaceholder ? (showPlaceholderChoice ? 3 : 2) : 0
+  const showHistory = useRequestActions && hasSteps && isPileLocation(card.location)
   const buttonCount = showPlaceholderChoice
     ? placeholderButtonCount
-    : actionButtonCount + placeholderButtonCount
+    : actionButtonCount + placeholderButtonCount + Number(showHistory)
 
   const activateOptionList: { id: string; label: string }[] =
     actionMap?.activate.map((spec, i) => ({
@@ -369,6 +373,18 @@ export const CardCommandMenu: React.FC = () => {
               发动
             </button>
           ) : null}
+          {showHistory && (
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={() => {
+                onClose()
+                useContextMenuStore.getState().showCardHistory(card)
+              }}
+            >
+              查看卡片轨迹
+            </button>
+          )}
           {canSwitchPlaceholder ? (
             <button
               type="button"

@@ -4,6 +4,7 @@ import { sideName } from './stepLogFormat'
 import { cn } from '../../lib/utils'
 
 interface StepTurnHeaderProps {
+  bookmark?: React.ReactNode
   turn: number
   turnPlayer: 0 | 1
   lp: [number, number]
@@ -38,6 +39,7 @@ function teamName(duelists: Duelist[] | undefined, team: 0 | 1): string {
 }
 
 export const StepTurnHeader: React.FC<StepTurnHeaderProps> = ({
+  bookmark,
   turn,
   turnPlayer,
   lp,
@@ -47,6 +49,7 @@ export const StepTurnHeader: React.FC<StepTurnHeaderProps> = ({
   <div className="flex flex-col gap-1 border-y border-border/70 bg-muted/40 px-2 py-1.5 select-none">
     <div className="flex items-center gap-2">
       <span className="text-[11px] font-extrabold text-foreground">第 {turn} 回合</span>
+      {bookmark}
       <span
         className={cn(
           'rounded-full border px-1.5 py-0.5 text-[9px] font-bold leading-none',

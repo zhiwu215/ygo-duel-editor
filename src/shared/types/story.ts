@@ -218,6 +218,7 @@ export interface StepProvenance {
 
 export interface DuelStep {
   id: string
+  bookmark?: { name: string; note?: string }
   turn: number
   turnPlayer: 0 | 1
   phase: DuelPhase

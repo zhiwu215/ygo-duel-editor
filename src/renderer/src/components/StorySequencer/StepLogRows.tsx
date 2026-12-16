@@ -30,6 +30,33 @@ import targetedIcon from '../../assets/log/targeted.png'
 interface StepLogRowsProps {
   rows: StepLogRow[]
   duelists: Duelist[] | undefined
+  bookmark?: React.ReactNode
+}
+
+type RowProps<T> = { row: T; bookmark?: React.ReactNode }
+
+function CardTitle({
+  name,
+  bookmark,
+  target
+}: {
+  name: string
+  bookmark?: React.ReactNode
+  target?: boolean
+}): React.JSX.Element {
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span
+        className={cn(
+          'truncate leading-tight text-foreground',
+          target ? 'text-[10px] font-semibold' : 'text-[11px] font-bold'
+        )}
+      >
+        {name}
+      </span>
+      {bookmark}
+    </div>
+  )
 }
 
 function sameSlot(a: DuelLogCardRef, b: DuelLogCardRef): boolean {
@@ -105,7 +132,7 @@ function SideBar({ player }: { player: 0 | 1 }): React.JSX.Element {
   )
 }
 
-function CardRow({ row }: { row: StepLogSingleRow }): React.JSX.Element {
+function CardRow({ row, bookmark }: RowProps<StepLogSingleRow>): React.JSX.Element {
   const name = cardLabel(row.card)
   const showName = row.card.code > 0 || Boolean(row.card.name)
   const cost = row.variant === 'cost'
@@ -119,18 +146,10 @@ function CardRow({ row }: { row: StepLogSingleRow }): React.JSX.Element {
       )}
     >
       {!row.indented && !cost && <SideBar player={row.player} />}
-      {showName && (
-        <span
-          className={cn(
-            'truncate leading-tight text-foreground',
-            target ? 'text-[10px] font-semibold' : 'text-[11px] font-bold'
-          )}
-        >
-          {name}
-        </span>
-      )}
+      {showName && <CardTitle name={name} target={target} bookmark={bookmark} />}
       <div className="flex min-w-0 items-end gap-2">
         <LogCardThumb card={row.card} width={target ? 28 : 34} height={target ? 41 : 50} />
+        {!showName && bookmark}
         <div className="ml-auto flex min-w-0 flex-col items-end justify-end gap-0.5 pb-0.5">
           {row.label && (
             <span
@@ -151,9 +170,9 @@ function CardRow({ row }: { row: StepLogSingleRow }): React.JSX.Element {
 
 function AttackRow({
   row,
+  bookmark,
   duelists
-}: {
-  row: StepLogAttackRow
+}: RowProps<StepLogAttackRow> & {
   duelists: Duelist[] | undefined
 }): React.JSX.Element {
   const defenderName = row.defender
@@ -167,9 +186,7 @@ function AttackRow({
       )}
     >
       {!row.indented && <SideBar player={row.player} />}
-      <span className="truncate text-[11px] font-bold leading-tight text-foreground">
-        {cardLabel(row.attacker)}
-      </span>
+      <CardTitle name={cardLabel(row.attacker)} bookmark={bookmark} />
       <div className="flex min-w-0 items-end gap-2">
         <LogCardThumb card={row.attacker} />
         <div className="ml-auto flex min-w-0 flex-col items-end justify-end gap-0.5 pb-1">
@@ -186,9 +203,9 @@ function AttackRow({
 
 function LpRow({
   row,
+  bookmark,
   duelists
-}: {
-  row: StepLogLpRow
+}: RowProps<StepLogLpRow> & {
   duelists: Duelist[] | undefined
 }): React.JSX.Element {
   const loss = row.change < 0
@@ -202,6 +219,7 @@ function LpRow({
     >
       {!row.indented && <SideBar player={row.player} />}
       <span className="min-w-0 truncate font-semibold text-foreground/90">{name}</span>
+      {bookmark}
       <span className="shrink-0 text-muted-foreground">{row.reason}</span>
       <span
         className={cn(
@@ -221,9 +239,9 @@ function LpRow({
 
 function LpCostRow({
   row,
+  bookmark,
   duelists
-}: {
-  row: StepLogLpRow
+}: RowProps<StepLogLpRow> & {
   duelists: Duelist[] | undefined
 }): React.JSX.Element {
   const name = resolveTeamLabel({ duelists }, row.player, row.turn) || sideName(row.player)
@@ -252,6 +270,7 @@ function LpCostRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[11px] font-semibold leading-none text-foreground">代价</span>
+          {bookmark}
           <span className="font-mono text-[22px] font-black leading-none tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
             {Math.abs(row.change)}
           </span>
@@ -267,7 +286,7 @@ function LpCostRow({
   )
 }
 
-function CounterRow({ row }: { row: StepLogCounterRow }): React.JSX.Element {
+function CounterRow({ row, bookmark }: RowProps<StepLogCounterRow>): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -276,9 +295,7 @@ function CounterRow({ row }: { row: StepLogCounterRow }): React.JSX.Element {
       )}
     >
       {!row.indented && <SideBar player={row.player} />}
-      <span className="truncate text-[11px] font-bold leading-tight text-foreground">
-        {cardLabel(row.card)}
-      </span>
+      <CardTitle name={cardLabel(row.card)} bookmark={bookmark} />
       <div className="flex min-w-0 items-end gap-2">
         <LogCardThumb card={row.card} width={28} height={41} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 pb-1 text-[10px]">
@@ -301,7 +318,7 @@ function CounterRow({ row }: { row: StepLogCounterRow }): React.JSX.Element {
   )
 }
 
-function TargetRow({ row }: { row: StepLogTargetRow }): React.JSX.Element {
+function TargetRow({ row, bookmark }: RowProps<StepLogTargetRow>): React.JSX.Element {
   return (
     <div className="flex flex-col">
       <div
@@ -312,6 +329,7 @@ function TargetRow({ row }: { row: StepLogTargetRow }): React.JSX.Element {
       >
         <img src={targetedIcon} alt="" className="h-3 w-3 shrink-0 opacity-80" />
         <span>对象</span>
+        {bookmark}
       </div>
       {row.cards.map((card, index) => (
         <CardRow
@@ -331,7 +349,7 @@ function TargetRow({ row }: { row: StepLogTargetRow }): React.JSX.Element {
   )
 }
 
-function OpeningDrawRow({ row }: { row: StepLogOpeningDrawRow }): React.JSX.Element {
+function OpeningDrawRow({ row, bookmark }: RowProps<StepLogOpeningDrawRow>): React.JSX.Element {
   const hand: DuelLogCardRef = {
     code: 0,
     controller: row.player,
@@ -344,6 +362,7 @@ function OpeningDrawRow({ row }: { row: StepLogOpeningDrawRow }): React.JSX.Elem
       <div className="flex items-center gap-2">
         <span className="text-[11px] font-bold text-foreground">抽卡</span>
         <span className="text-[10px] text-muted-foreground">×{cards.length}</span>
+        {bookmark}
         <span className="ml-auto">
           <MdLocationIcon card={hand} size={24} />
         </span>
@@ -368,7 +387,7 @@ function OpeningDrawRow({ row }: { row: StepLogOpeningDrawRow }): React.JSX.Elem
   )
 }
 
-function TextRow({ row }: { row: StepLogTextRow }): React.JSX.Element {
+function TextRow({ row, bookmark }: RowProps<StepLogTextRow>): React.JSX.Element {
   const danger = row.tone === 'danger'
   const targeted = row.text.startsWith('对象')
   const shuffle = row.text.includes('手牌切洗')
@@ -384,11 +403,12 @@ function TextRow({ row }: { row: StepLogTextRow }): React.JSX.Element {
       {shuffle && <Shuffle className="h-3 w-3 shrink-0" />}
       {danger && <Ban className="h-3 w-3 shrink-0" />}
       <span className="min-w-0 truncate">{row.text}</span>
+      {bookmark}
     </div>
   )
 }
 
-function ChainBand({ row }: { row: StepLogBandRow }): React.JSX.Element {
+function ChainBand({ row, bookmark }: RowProps<StepLogBandRow>): React.JSX.Element {
   return (
     <div className="flex h-[30px] items-center gap-2 border-b border-border/40 bg-muted/70 px-2 text-[10px] font-semibold text-foreground">
       <span className="relative h-[22px] w-[22px] shrink-0">
@@ -403,14 +423,20 @@ function ChainBand({ row }: { row: StepLogBandRow }): React.JSX.Element {
           </span>
         )}
       </span>
-      <span className="min-w-0 flex-1 truncate">{row.text}</span>
-      {row.card && <LogCardThumb card={row.card} width={22} height={28} />}
+      <span className="min-w-0 truncate">{row.text}</span>
+      {bookmark}
+      {row.card && (
+        <span className="ml-auto">
+          <LogCardThumb card={row.card} width={22} height={28} />
+        </span>
+      )}
     </div>
   )
 }
 
-function BandRow({ row }: { row: StepLogBandRow }): React.JSX.Element {
-  if (row.tone === 'chain' || row.tone === 'solve') return <ChainBand row={row} />
+function BandRow({ row, bookmark }: RowProps<StepLogBandRow>): React.JSX.Element {
+  if (row.tone === 'chain' || row.tone === 'solve')
+    return <ChainBand row={row} bookmark={bookmark} />
   const cost = row.tone === 'cost'
   return (
     <div
@@ -419,30 +445,33 @@ function BandRow({ row }: { row: StepLogBandRow }): React.JSX.Element {
         cost ? 'bg-muted/50 text-muted-foreground' : 'bg-muted/30 text-muted-foreground'
       )}
     >
-      <span className="min-w-0 flex-1 truncate">{row.text}</span>
+      <span className="min-w-0 truncate">{row.text}</span>
+      {bookmark}
     </div>
   )
 }
 
-export const StepLogRows: React.FC<StepLogRowsProps> = ({ rows, duelists }) => (
+export const StepLogRows: React.FC<StepLogRowsProps> = ({ rows, duelists, bookmark }) => (
   <div className="flex flex-col">
     {rows.map((row, index) => {
-      if (row.kind === 'single') return <CardRow key={index} row={row} />
+      const marker = index === 0 ? bookmark : undefined
+      if (row.kind === 'single') return <CardRow key={index} row={row} bookmark={marker} />
       if (row.kind === 'attack') {
-        return <AttackRow key={index} row={row} duelists={duelists} />
+        return <AttackRow key={index} row={row} duelists={duelists} bookmark={marker} />
       }
       if (row.kind === 'lp') {
         return row.cost ? (
-          <LpCostRow key={index} row={row} duelists={duelists} />
+          <LpCostRow key={index} row={row} duelists={duelists} bookmark={marker} />
         ) : (
-          <LpRow key={index} row={row} duelists={duelists} />
+          <LpRow key={index} row={row} duelists={duelists} bookmark={marker} />
         )
       }
-      if (row.kind === 'counter') return <CounterRow key={index} row={row} />
-      if (row.kind === 'target') return <TargetRow key={index} row={row} />
-      if (row.kind === 'opening-draw') return <OpeningDrawRow key={index} row={row} />
-      if (row.kind === 'text') return <TextRow key={index} row={row} />
-      return <BandRow key={index} row={row} />
+      if (row.kind === 'counter') return <CounterRow key={index} row={row} bookmark={marker} />
+      if (row.kind === 'target') return <TargetRow key={index} row={row} bookmark={marker} />
+      if (row.kind === 'opening-draw')
+        return <OpeningDrawRow key={index} row={row} bookmark={marker} />
+      if (row.kind === 'text') return <TextRow key={index} row={row} bookmark={marker} />
+      return <BandRow key={index} row={row} bookmark={marker} />
     })}
   </div>
 )

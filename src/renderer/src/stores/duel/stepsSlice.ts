@@ -25,6 +25,8 @@ import { createLpFlash } from './lpSlice'
 import { applyLpToDuelists } from '../../utils/duelistLp'
 import { insertCardIntoInitialBoard } from './initialBoardInsertion'
 import { pickNarrativeStepPatch } from './stepPatch'
+import { withStepBookmark } from '../../utils/stepBookmark'
+import { recordEngineStep } from '../duelEngine/stepRecords'
 import type { DuelStore } from './types'
 
 interface SceneReturnSnapshot {
@@ -43,6 +45,8 @@ export interface StepsSlice {
   activeRightTab: 'search' | 'steps'
   currentStepIndex: number | null
   selectedStepId: string | null
+  stepToReveal: string | null
+  revealStep: (id: string | null) => void
 
   currentTurn: number
   currentPhase: DuelPhase
@@ -67,6 +71,7 @@ export interface StepsSlice {
   addStep: (step: Omit<DuelStep, 'id'>) => void
   insertStep: (step: DuelStep) => void
   updateStep: (stepId: string, patch: Partial<DuelStep>) => void
+  setStepBookmark: (stepId: string, bookmark: DuelStep['bookmark']) => void
   deleteStep: (stepId: string) => void
   moveStep: (stepId: string, direction: 'up' | 'down') => void
 
@@ -371,6 +376,9 @@ export const createStepsSlice: StateCreator<DuelStore, [], [], StepsSlice> = (se
   activeRightTab: 'search',
   currentStepIndex: null,
   selectedStepId: null,
+  stepToReveal: null,
+  revealStep: (id) =>
+    set(id ? { stepToReveal: id, activeRightTab: 'steps' } : { stepToReveal: null }),
 
   currentTurn: 1,
   currentPhase: 'DP',
@@ -452,6 +460,22 @@ export const createStepsSlice: StateCreator<DuelStore, [], [], StepsSlice> = (se
         }
       }
       return withDerivation(nextState)
+    })
+  },
+
+  setStepBookmark: (stepId, bookmark) => {
+    const { state, previewReturn, sceneEditing } = get()
+    const engine = useDuelEngineStore.getState()
+    if (sceneEditing || engine.replayInfo) return
+    const updated = withStepBookmark(state, stepId, bookmark)
+    if (updated === state) return
+    const step = updated.steps?.find((item) => item.id === stepId)
+    if (step?.actId && engine.isInitialized) recordEngineStep(step.actId, step)
+    set({
+      state: updated,
+      previewReturn: previewReturn
+        ? { ...previewReturn, state: withStepBookmark(previewReturn.state, stepId, bookmark) }
+        : null
     })
   },
 

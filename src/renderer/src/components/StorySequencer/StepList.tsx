@@ -5,14 +5,16 @@ import { useDuelEngineStore } from '../../stores/useDuelEngineStore'
 import { useStepPlayback } from '../../hooks/useStepPlayback'
 import { useCleanupBlankReplaySteps } from '../../hooks/useCleanupBlankReplaySteps'
 import { Button } from '../ui/button'
-import { Film, PlayCircle, X } from 'lucide-react'
+import { Bookmark, Film, PlayCircle, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { StepLogViewport } from './StepLogViewport'
 import { StepPhaseHeader } from './StepPhaseHeader'
 import { StepTurnHeader } from './StepTurnHeader'
 import { StepLogRows } from './StepLogRows'
 import { StepHoverActions } from './StepHoverActions'
+import { StepBookmarkEditor } from './StepBookmarkEditor'
 import { buildStepLogItems } from './stepLogItems'
+import { stepLogAnchors } from './stepLogAnchors'
 import { SCENE_STEP_INDEX } from '../../utils/openingScene'
 
 interface StepListProps {
@@ -37,23 +39,9 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
   useCleanupBlankReplaySteps(steps)
 
   const items = useMemo(() => buildStepLogItems(steps, initialLp), [steps, initialLp])
-  const stepsWithRows = useMemo(() => {
-    const set = new Set<string>()
-    items.forEach((item) => {
-      if (item.kind === 'step') set.add(item.step.id)
-    })
-    return set
-  }, [items])
-  const firstSegmentKeys = useMemo(() => {
-    const seen = new Set<string>()
-    const keys = new Set<string>()
-    items.forEach((item) => {
-      if (item.kind !== 'step' || seen.has(item.step.id)) return
-      seen.add(item.step.id)
-      keys.add(item.key)
-    })
-    return keys
-  }, [items])
+  const anchors = useMemo(() => stepLogAnchors(items), [items])
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+  const editingStep = editingId ? steps.find((step) => step.id === editingId) : undefined
 
   const engineIndexById = useMemo(() => {
     const map = new Map<string, number>()
@@ -96,6 +84,13 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {editingStep && (
+        <StepBookmarkEditor
+          key={editingStep.id}
+          step={editingStep}
+          onClose={() => setEditingId(null)}
+        />
+      )}
       <div className="p-2 flex min-h-0 flex-col gap-2 select-text">
         {sceneEditing ? (
           <div className="flex flex-col gap-1.5 px-2 py-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 text-[10px] leading-relaxed text-amber-600 dark:text-amber-400">
@@ -172,8 +167,39 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
                 </div>
               )}
 
-            <StepLogViewport items={items}>
+            <StepLogViewport items={items} anchors={anchors}>
               {(item) => {
+                const anchor = anchors.get(item.step.id)
+                const editable = !isReplay && anchor !== undefined && items[anchor] === item
+                const editBookmark = (event: React.MouseEvent<HTMLButtonElement>): void => {
+                  event.stopPropagation()
+                  setEditingId(item.step.id)
+                }
+                const bookmark = editable && item.step.bookmark && (
+                  <button
+                    type="button"
+                    className="flex min-w-3 max-w-[45%] items-center gap-0.5 text-[10px] font-medium leading-none text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
+                    aria-label={`编辑关键节点 ${item.step.bookmark.name}`}
+                    onClick={editBookmark}
+                  >
+                    <Bookmark className="size-3 shrink-0 fill-current" />
+                    <span className="truncate">{item.step.bookmark.name}</span>
+                  </button>
+                )
+                const actions = editable && (
+                  <StepHoverActions
+                    onBookmark={editBookmark}
+                    belowTitle={
+                      !!bookmark &&
+                      item.kind === 'step' &&
+                      ['single', 'attack', 'counter', 'opening-draw'].includes(item.rows[0]?.kind)
+                    }
+                    step={item.step}
+                    index={item.index}
+                    stepsLength={steps.length}
+                    canReorder={!engineActive}
+                  />
+                )
                 if (item.kind === 'turn') {
                   const { current, future } = stepState(item.step, item.index)
                   return (
@@ -187,20 +213,14 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
                       onClick={() => handleStepClick(item.index, item.step)}
                     >
                       <StepTurnHeader
+                        bookmark={bookmark}
                         turn={item.turn}
                         turnPlayer={item.turnPlayer}
                         lp={item.lp}
                         duelists={duelists}
                         sharedLp={sharedLp}
                       />
-                      {!isReplay && !stepsWithRows.has(item.step.id) && (
-                        <StepHoverActions
-                          step={item.step}
-                          index={item.index}
-                          stepsLength={steps.length}
-                          canReorder={!engineActive}
-                        />
-                      )}
+                      {actions}
                     </div>
                   )
                 }
@@ -216,15 +236,8 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
                       )}
                       onClick={() => handleStepClick(item.index, item.step)}
                     >
-                      <StepPhaseHeader phase={item.phase} />
-                      {!isReplay && !stepsWithRows.has(item.step.id) && (
-                        <StepHoverActions
-                          step={item.step}
-                          index={item.index}
-                          stepsLength={steps.length}
-                          canReorder={!engineActive}
-                        />
-                      )}
+                      <StepPhaseHeader phase={item.phase} bookmark={bookmark} />
+                      {actions}
                     </div>
                   )
                 }
@@ -248,16 +261,9 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
                       className="cursor-pointer"
                       onClick={() => handleStepClick(item.index, item.step)}
                     >
-                      <StepLogRows rows={item.rows} duelists={duelists} />
+                      <StepLogRows rows={item.rows} duelists={duelists} bookmark={bookmark} />
                     </div>
-                    {!isReplay && firstSegmentKeys.has(item.key) && (
-                      <StepHoverActions
-                        step={item.step}
-                        index={item.index}
-                        stepsLength={steps.length}
-                        canReorder={!engineActive}
-                      />
-                    )}
+                    {actions}
                   </div>
                 )
               }}

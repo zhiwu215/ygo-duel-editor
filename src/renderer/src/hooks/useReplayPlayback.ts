@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDuelEngineStore } from '../stores/useDuelEngineStore'
+import { useContextMenuStore } from '../stores/useContextMenuStore'
 
 const BASE_INTERVAL_MS = 1500
 
@@ -76,6 +77,13 @@ export function useReplayPlayback({
   const pause = useCallback(() => {
     setPlaying(false)
   }, [])
+
+  useEffect(() => {
+    if (!enabled) return
+    return useContextMenuStore.subscribe(({ historyCard }) => {
+      if (historyCard) pause()
+    })
+  }, [enabled, pause])
 
   useEffect(() => {
     if (!enabled) return

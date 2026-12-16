@@ -99,6 +99,7 @@ const entries = [
   'document-library-smoke',
   'autosave-smoke',
   'duel-branch-smoke',
+  'step-navigation-smoke',
   'session-suspend-smoke',
   'card-relations-smoke',
   'start-over-dup-smoke',

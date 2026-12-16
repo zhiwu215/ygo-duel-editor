@@ -22,7 +22,8 @@ import {
 } from '@shared/index'
 import { ZoneContextMenu } from './components/ZoneContextMenu'
 import { HandContextMenu } from './components/HandContextMenu'
-import { ArrowLeftRight, ListOrdered, Trash2, SquarePen } from 'lucide-react'
+import { ArrowLeftRight, History, ListOrdered, Trash2, SquarePen } from 'lucide-react'
+import { CardHistoryDialog } from './components/CardHistoryDialog'
 import { Button } from '../ui/button'
 import { Separator } from '../ui/separator'
 import { resolveDuelistDeck } from '../../utils/duelistNames'
@@ -31,7 +32,7 @@ import { resolveCardName } from '../../utils/cardNames'
 import { PLACEHOLDER_CDB_CARD } from '../../utils/placeholderCard'
 
 export const CardContextMenu: React.FC = () => {
-  const { menu, closeMenu } = useContextMenuStore()
+  const { menu, closeMenu, historyCard, showCardHistory } = useContextMenuStore()
   const isEngine = useDuelEngineStore((s) => s.isInitialized)
   const isReplay = useDuelEngineStore((s) => s.replayInfo !== null)
   const engineLoading = useDuelEngineStore((s) => s.loading)
@@ -112,6 +113,8 @@ export const CardContextMenu: React.FC = () => {
     }
   }, [menu, closeMenu])
 
+  if (historyCard)
+    return <CardHistoryDialog card={historyCard} onClose={() => showCardHistory(null)} />
   if (!menu) return null
 
   const act = (fn: () => void) => (): void => {
@@ -262,7 +265,9 @@ export const CardContextMenu: React.FC = () => {
   const showRemoveBranch = !isEngine && !isModalOpenForThisZone
   const showDeckPlaceholder =
     card.location === CardLocation.DECK && !isReplay && !isModalOpenForThisZone
+  const showHistory = !duel.sceneEditing && !!state.steps?.length
   const hasAnyContent =
+    showHistory ||
     showEngineEdit ||
     showPileBranch ||
     showDeckPlaceholder ||
@@ -278,6 +283,17 @@ export const CardContextMenu: React.FC = () => {
       className="fixed z-[60] max-h-[70vh] min-w-48 max-w-56 overflow-y-auto bg-popover/95 backdrop-blur-md text-popover-foreground border border-border rounded-lg shadow-2xl p-1.5 text-xs space-y-0.5 animate-in fade-in zoom-in-95 duration-75 select-none"
       onClick={(e) => e.stopPropagation()}
     >
+      {showHistory && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-start gap-2 h-7 px-2 text-xs font-normal hover:bg-accent cursor-pointer"
+          onClick={() => showCardHistory(card)}
+        >
+          <History className="size-3.5" />
+          查看卡片轨迹
+        </Button>
+      )}
       {showEngineEdit && (
         <>
           <div className="truncate border-b border-border/50 px-2 py-0.5 text-[10px] text-muted-foreground">

@@ -13,7 +13,11 @@ export interface DuelDocumentDraft {
 function hasDraftContent(state: DuelPuzzleState): boolean {
   const title = state.title?.trim() ?? ''
   if (title.length > 0 && title !== DEFAULT_DUEL_TITLE) return true
-  return state.cards.length > 0 || (state.steps?.length ?? 0) > 0
+  return (
+    state.cards.length > 0 ||
+    !!state.steps?.length ||
+    !!state.storyGoals?.some((goal) => goal.text.trim())
+  )
 }
 
 export function writeDuelDocumentDraft(): void {

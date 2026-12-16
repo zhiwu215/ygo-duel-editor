@@ -30,6 +30,7 @@ function restoreDraft(): void {
   if (
     current.currentProjectPath ||
     current.state.cards.length > 0 ||
+    current.state.storyGoals?.length ||
     (current.state.steps?.length ?? 0) > 0
   ) {
     clearDuelDocumentDraft()
@@ -58,7 +59,9 @@ export function useDuelDocumentAutosave(): void {
   useEffect(() => {
     const unsubscribeDuel = useDuelStore.subscribe((next, prev) => {
       if (next.state === prev.state && next.duelStarted === prev.duelStarted) return
-      if (next.previewReturn !== prev.previewReturn) {
+      const editedPreviewGoals =
+        next.previewReturn && prev.previewReturn && next.state.storyGoals !== prev.state.storyGoals
+      if (next.previewReturn !== prev.previewReturn && !editedPreviewGoals) {
         if (!next.previewReturn && hasUnsavedDuelDocument()) markDuelDocumentDirty()
         return
       }

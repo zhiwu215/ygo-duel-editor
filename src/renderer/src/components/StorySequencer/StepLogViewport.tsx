@@ -1,15 +1,22 @@
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useDuelStore } from '../../stores/useDuelStore'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { useFollowStepLog } from '../../hooks/useFollowStepLog'
 import type { StepLogItem } from './stepLogItems'
 
 interface StepLogViewportProps {
   items: StepLogItem[]
   anchors: Map<string, number>
+  followLatest: boolean
   children: (item: StepLogItem) => ReactNode
 }
 
-export function StepLogViewport({ items, anchors, children }: StepLogViewportProps): ReactNode {
+export function StepLogViewport({
+  items,
+  anchors,
+  followLatest,
+  children
+}: StepLogViewportProps): ReactNode {
   const viewport = useRef<HTMLDivElement>(null)
   const virtual = items.length > 100
   const stepToReveal = useDuelStore((s) => s.stepToReveal)
@@ -22,6 +29,8 @@ export function StepLogViewport({ items, anchors, children }: StepLogViewportPro
     estimateSize: (index) => (items[index].kind === 'step' ? 48 : 30),
     overscan: 8
   })
+  useFollowStepLog(viewport, items.at(-1), followLatest, virtual ? rows.scrollToEnd : undefined)
+
   useLayoutEffect(() => {
     if (!stepToReveal) return
     const frame = requestAnimationFrame(() => {

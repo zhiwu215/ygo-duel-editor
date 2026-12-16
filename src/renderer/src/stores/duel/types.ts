@@ -9,6 +9,7 @@ import type { SessionSlice } from './sessionSlice'
 import type { SetupSlice } from './setupSlice'
 import type { StateBaseSlice } from './stateBaseSlice'
 import type { StepsSlice } from './stepsSlice'
+import type { StoryGoalsSlice } from './storyGoalsSlice'
 import type { UiSlice } from './uiSlice'
 import type { UndoSlice } from './undoSlice'
 
@@ -23,5 +24,6 @@ export type DuelStore = StateBaseSlice &
   PreviewSlice &
   SessionSlice &
   StepsSlice &
+  StoryGoalsSlice &
   UiSlice &
   UndoSlice

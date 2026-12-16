@@ -12,6 +12,7 @@ import { phaseJumpCommand, phaseAdvanceCommand, turnEndCommand } from '../../uti
 import { Button } from '../ui/button'
 import { StepList } from './StepList'
 import { StepBookmarkList } from './StepBookmarkList'
+import { StoryGoalsPanel } from '../StoryGoals/StoryGoalsPanel'
 import { SCENE_STEP_INDEX } from '../../utils/openingScene'
 import { formatReplayVersus } from '../../utils/replayMatch'
 import { cn } from '../../lib/utils'
@@ -158,6 +159,7 @@ export const StepSequencerPanel: React.FC = () => {
         </div>
       </div>
 
+      {!isReplay && !sceneEditing && <StoryGoalsPanel />}
       <div className="p-2 border-b border-border/60 bg-muted/20 flex flex-col gap-2 shrink-0 select-none">
         <div className="flex items-center justify-between gap-1">
           {isReplay ? (

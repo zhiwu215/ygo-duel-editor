@@ -100,6 +100,7 @@ const entries = [
   'autosave-smoke',
   'duel-branch-smoke',
   'step-navigation-smoke',
+  'story-goals-smoke',
   'session-suspend-smoke',
   'card-relations-smoke',
   'start-over-dup-smoke',

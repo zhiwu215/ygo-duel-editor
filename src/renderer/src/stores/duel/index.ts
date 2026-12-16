@@ -11,6 +11,7 @@ import { createSessionSlice } from './sessionSlice'
 import { createSetupSlice } from './setupSlice'
 import { createStateBaseSlice } from './stateBaseSlice'
 import { createStepsSlice } from './stepsSlice'
+import { createStoryGoalsSlice } from './storyGoalsSlice'
 import { createUiSlice } from './uiSlice'
 import { createUndoSlice } from './undoSlice'
 import type { DuelStore } from './types'
@@ -29,6 +30,7 @@ export const useDuelStore = create<DuelStore>()(
       ...createPreviewSlice(...a),
       ...createSessionSlice(...a),
       ...createStepsSlice(...a),
+      ...createStoryGoalsSlice(...a),
       ...createUiSlice(...a),
       ...createUndoSlice(...a)
     }),

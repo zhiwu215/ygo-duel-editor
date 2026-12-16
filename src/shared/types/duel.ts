@@ -1,6 +1,7 @@
 import { MasterRule } from './rules'
 import { CdbCard } from './card'
 import { DuelStep, LightweightCardSnapshot } from './story'
+import type { StoryGoal } from './storyGoal'
 export interface FieldCard {
   instanceId: string
   code: number
@@ -61,6 +62,7 @@ export interface DuelSourceRef {
   chapterIds: string[]
 }
 export interface DuelPuzzleState {
+  storyGoals?: StoryGoal[]
   version: string
   title: string
   hint: string[]

@@ -66,6 +66,13 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
   const previewIndex = currentStepIndex
   const previewStep = previewIndex !== null ? steps[previewIndex] : undefined
   const isPreviewing = previewReturn !== null && previewIndex !== null && Boolean(previewStep)
+  const followLatest =
+    !sceneEditing &&
+    !isReplay &&
+    !isPreviewing &&
+    (engineActive
+      ? futureStepCount === 0
+      : currentStepIndex === null || currentStepIndex === steps.length - 1)
 
   const stepState = (step: DuelStep, index: number): { current: boolean; future: boolean } => {
     if (engineActive && engineCursor >= 0) {
@@ -167,7 +174,7 @@ export const StepList: React.FC<StepListProps> = ({ steps }) => {
                 </div>
               )}
 
-            <StepLogViewport items={items} anchors={anchors}>
+            <StepLogViewport items={items} anchors={anchors} followLatest={followLatest}>
               {(item) => {
                 const anchor = anchors.get(item.step.id)
                 const editable = !isReplay && anchor !== undefined && items[anchor] === item

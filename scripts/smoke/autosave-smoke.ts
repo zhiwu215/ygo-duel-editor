@@ -177,6 +177,10 @@ async function checkDraftRoundTrip(): Promise<void> {
   useDuelStore.setState({ state: empty })
   writeDuelDocumentDraft()
   assert(readDuelDocumentDraft() === null, '空内容不应写入草稿')
+  useDuelStore.getState().saveStoryGoal({ id: 'draft', text: '逆转', done: false })
+  writeDuelDocumentDraft()
+  assert(readDuelDocumentDraft()?.state.storyGoals?.[0].text === '逆转', '只有剧情目标也应保存草稿')
+  clearDuelDocumentDraft()
 }
 
 async function main(): Promise<void> {

@@ -1,4 +1,5 @@
 import { normalizePuzzleHints } from '../engine/puzzleHints'
+import { normalizeStoryGoals } from '../engine/normalizeStoryGoals'
 import { MasterRule } from './rules'
 import {
   Duelist,
@@ -313,6 +314,7 @@ export function normalizeDuelState(state: DuelPuzzleState): DuelPuzzleState {
     duelType: state.duelType || 'full',
     title: state.title || '未命名对局',
     hint: normalizePuzzleHints(state.hint),
+    storyGoals: normalizeStoryGoals(state.storyGoals),
     matchConfig,
     duelists,
     scenarios: normalizeDuelScenarios(state.scenarios),
